@@ -1,0 +1,140 @@
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+
+-- GUI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "SillyBToolsGui"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0,220,0,110) -- increased height for bottom gap
+frame.Position = UDim2.new(0.5,-110,0.05,0)
+frame.AnchorPoint = Vector2.new(0.5,0)
+frame.BackgroundColor3 = Color3.fromRGB(20,20,20)
+frame.Parent = screenGui
+
+-- Rounded corners for GUI
+local frameCorner = Instance.new("UICorner")
+frameCorner.CornerRadius = UDim.new(0,10)
+frameCorner.Parent = frame
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(200,30,30)
+stroke.Thickness = 2
+stroke.Parent = frame
+
+-- Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0,24)
+title.Position = UDim2.new(0,0,0,0)
+title.BackgroundTransparency = 1
+title.Text = "Silly's BTool"
+title.TextColor3 = Color3.fromRGB(230,230,230)
+title.Font = Enum.Font.SourceSansBold
+title.TextSize = 18
+title.Parent = frame
+
+-- Red underline
+local underline = Instance.new("Frame")
+underline.Size = UDim2.new(1,0,0,2)
+underline.Position = UDim2.new(0,0,0,24)
+underline.BackgroundColor3 = Color3.fromRGB(200,30,30)
+underline.BorderSizePixel = 0
+underline.Parent = frame
+
+-- Buttons
+local selectBtn = Instance.new("TextButton")
+selectBtn.Size = UDim2.new(0.9,0,0,30)
+selectBtn.Position = UDim2.new(0.05,0,0,34) -- gap under underline
+selectBtn.BackgroundColor3 = Color3.fromRGB(35,35,35)
+selectBtn.TextColor3 = Color3.fromRGB(220,60,60)
+selectBtn.Text = "Select Tool"
+selectBtn.Font = Enum.Font.SourceSansBold
+selectBtn.TextSize = 16
+selectBtn.Parent = frame
+
+-- Rounded corners for buttons
+local selectCorner = Instance.new("UICorner")
+selectCorner.CornerRadius = UDim.new(0,8)
+selectCorner.Parent = selectBtn
+
+local deselectBtn = Instance.new("TextButton")
+deselectBtn.Size = UDim2.new(0.9,0,0,30)
+deselectBtn.Position = UDim2.new(0.05,0,0,74) -- gap between buttons + bottom gap
+deselectBtn.BackgroundColor3 = Color3.fromRGB(35,35,35)
+deselectBtn.TextColor3 = Color3.fromRGB(220,60,60)
+deselectBtn.Text = "Deselect Tool"
+deselectBtn.Font = Enum.Font.SourceSansBold
+deselectBtn.TextSize = 16
+deselectBtn.Parent = frame
+
+-- Rounded corners for deselect button
+local deselectCorner = Instance.new("UICorner")
+deselectCorner.CornerRadius = UDim.new(0,8)
+deselectCorner.Parent = deselectBtn
+
+-- ====== Dragging logic ======
+local dragging = false
+local dragInput, dragStart, startPos
+
+local function updateDrag(input)
+    local delta = input.Position - dragStart
+    frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+title.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        updateDrag(input)
+    end
+end)
+
+-- ====== Build Logic ======
+local buildMode = false
+
+local function makePart(pos)
+    local part = Instance.new("Part")
+    part.Size = Vector3.new(4,4,4)
+    part.Anchored = true
+    part.CanCollide = true -- can step on
+    part.Color = Color3.fromRGB(200,40,40)
+    part.Material = Enum.Material.Plastic
+    part.Transparency = 0.2
+    part.CFrame = CFrame.new(pos + Vector3.new(0,2,0))
+    part.Parent = workspace
+end
+
+-- Buttons
+selectBtn.MouseButton1Click:Connect(function()
+    buildMode = true
+end)
+
+deselectBtn.MouseButton1Click:Connect(function()
+    buildMode = false
+end)
+
+-- Place parts on click/tap
+mouse.Button1Down:Connect(function()
+    if buildMode and mouse.Hit then
+        makePart(mouse.Hit.Position)
+    end
+end)
